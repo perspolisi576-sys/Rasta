@@ -484,7 +484,7 @@ function statRows(){
   else db.purchases.forEach(p=>{const live=p.sup&&db.suppliers.some(s=>s.id===p.sup),n=live?supName(p.sup):p.supName;if(n)add(n,p.items.reduce((a,i)=>a+i.qty,0),p.total||0,!live,p.ret)});
   return [...m.values()].sort((a,b)=>b.total-a.total||b.qty-a.qty);
 }
-const fld=(id,l,cls="",extra="")=>`<label for="${id}">${l}</label>${id==="s_name"?`<div class="vw"><input id="${id}" class="${cls}" ${extra}><button type="button" class="mic" data-mic="1" aria-label="وایس">🎙️</button></div>`:`<input id="${id}" class="${cls}" ${extra}>`}`;
+const fld=(id,l,cls="",extra="")=>`<label for="${id}">${l}</label>${["s_name","s_person","s_addr","s_note"].includes(id)?`<div class="vw"><input id="${id}" class="${cls}" ${extra}><button type="button" class="mic" data-mic="1" aria-label="وایس">🎙️</button></div>`:`<input id="${id}" class="${cls}" ${extra}>`}`;
 const openM=h=>{$("m").innerHTML=h;clearTimeout(mt);$("ov").classList.remove("closing");$("ov").classList.add("open");const f=$("m").querySelector("input,select");if(f)f.focus()};
 const closeM=()=>{const o=$("ov");if(!o.classList.contains("open"))return;o.classList.add("closing");clearTimeout(mt);mt=setTimeout(()=>o.classList.remove("open","closing"),180)};
 const setErr=t=>{$("err").textContent=t};
@@ -770,7 +770,7 @@ function showRs(){
   const st=$("pg").scrollTop,I=rs.pt==="i";
   $("pg").innerHTML=`<div class="pgh"><button class="bk" data-a="bk">→ برگشت</button><b>خریدار جدید</b></div><div class="pgb">
   <div class="c">${nameBox("rn",rs.name,rs.phone)}</div>
-  <div class="sf"><button class="sico" data-focus="rsq" aria-label="جستجو">🔍</button><input id="rsq" placeholder="جستجوی کالا..." aria-label="جستجوی کالا" autocomplete="off" value="${esc(rs.q)}"></div>`
+  <div class="sf"><button class="sico" data-focus="rsq" aria-label="جستجو">🔍</button><div class="vw"><input id="rsq" placeholder="جستجوی کالا..." aria-label="جستجوی کالا" autocomplete="off" value="${esc(rs.q)}"><button type="button" class="mic" data-mic="1" aria-label="وایس">🎙️</button></div></div>`
   +rs.items.map((it,i)=>{const p=db.products.find(x=>x.id===it.pid);if(!p)return"";
     return `<section class="c" data-s="${esc(sTxt([p.name,p.cat,p.code,...p.variants.map(vl)].join(" ")))}"><div class="prw" style="margin:0 0 14px;gap:14px;align-items:center">${p.img?`<img class="pi sm" src="${p.img}" alt="${esc(p.name)}">`:""}<div style="flex:1;min-width:0"><h2 style="padding-right:0">${esc(p.name)}</h2>
     <p style="padding:0;margin:4px 0 0;color:var(--mut)">قیمت هر عدد: <b style="color:var(--ink)">${f0(sellOf(p))}</b> تومان</p></div></div>
