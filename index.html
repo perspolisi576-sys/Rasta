@@ -432,10 +432,12 @@ function render(){
   }else if(tab==="m"){
     $("sub").textContent="آمار فروشنده‌ها و خریدارها";
     const rows=statRows(),B=stTab==="b";
-    h=`<div class="seg"><button data-st="s" class="${B?"":"on"}">فروشنده‌ها</button><button data-st="b" class="${B?"on":""}">خریدارها</button></div>`+(B?`<div class="chips" style="margin:0"><button class="ch${stKind==="c"?" on":""}" data-sk="c">نقدی</button><button class="ch${stKind==="i"?" on":""}" data-sk="i">قسطی</button><button class="ch${stKind==="a"?" on":""}" data-sk="a">کلی</button><button class="ch${stKind==="d"?" on":""}" data-sk="d">بدهکار</button></div>`:"");
+    const inv=db.products.reduce((a,p)=>{const n=stock(p);return {c:a.c+n*(p.buy||0),s:a.s+n*sellOf(p)}},{c:0,s:0}),ds=debtSplit();
+    h=`<div class="c" style="text-align:center"><span style="color:var(--mut);font-size:.9rem">ارزش موجودی انبار (به قیمت خرید)</span><p style="margin:4px 0 0"><b style="font-size:1.1rem">${f0(inv.c)}</b> تومان</p><p style="margin:4px 0 0">به قیمت فروش: <b>${f0(inv.s)}</b> تومان</p><p style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--blush)">کل سرمایه: <b style="font-size:1.2rem">${f0(inv.c+ds.cost)}</b> تومان <small style="color:var(--mut)">(موجودی + بدهی مشتری‌ها، به قیمت خرید)</small></p></div>`+`<div class="seg"><button data-st="s" class="${B?"":"on"}">فروشنده‌ها</button><button data-st="b" class="${B?"on":""}">خریدارها</button></div>`+(B?`<div class="chips" style="margin:0"><button class="ch${stKind==="c"?" on":""}" data-sk="c">نقدی</button><button class="ch${stKind==="i"?" on":""}" data-sk="i">قسطی</button><button class="ch${stKind==="a"?" on":""}" data-sk="a">کلی</button><button class="ch${stKind==="d"?" on":""}" data-sk="d">بدهکار</button></div>`:"");
     if(!rows.length)h+=`<div class="empty">${B?(stKind==="d"?"هیچ مشتری بدهکار نیست.":stKind==="a"?"هنوز خریداری ثبت نشده.":stKind==="i"?"هنوز خریدار قسطی نداری.":"هنوز خریدار نقدی نداری."):"هنوز از فروشنده‌ای خرید نکردی."}</div>`;
     else{
       const hi=rows[0],lo=rows[rows.length-1],n=rows.length,max=Math.max(...rows.map(r=>r.total),1),dbt=B&&stKind==="d";
+      h+=dbt?`<div class="c" style="text-align:center"><span style="color:var(--mut);font-size:.9rem">جمع بدهی همه‌ی مشتری‌ها</span>${(()=>{const t=debtSplit();return `<p style="margin:6px 0 0">به قیمت فروش: <b style="font-size:1.1rem">${money(t.sale)}</b></p><p style="margin:4px 0 0">به قیمت خرید: <b>${money(t.cost)}</b></p><p style="margin:4px 0 0">سود این بدهی‌ها: <b style="color:var(--ok)">${money(t.profit)}</b></p>`})()}</div>`:"";
       h+=`<div class="c"><div class="st" style="grid-template-columns:${n>1?"1fr 1fr":"1fr"};margin-top:0"><div><span>${dbt?"بیشترین بدهی":B?"بیشترین خرید":"بیشترین خرید از"}</span><b>${esc(hi.name)}</b><span>${money(hi.total)}</span></div>${n>1?`<div><span>${dbt?"کمترین بدهی":B?"کمترین خرید":"کمترین خرید از"}</span><b>${esc(lo.name)}</b><span>${money(lo.total)}</span></div>`:""}</div></div>
       <div class="c"><h2 style="padding:0;font-size:1rem">${dbt?"نمودار بدهی هر مشتری":`نمودار مجموع ${B?"خرید هر خریدار":"خرید از هر فروشنده"}`}</h2>${rows.slice(0,8).map(r=>`<div class="hb"><span>${esc(r.name)}</span><div class="bt"><i style="width:${Math.max(3,r.total/max*100)}%"></i></div><b>${f0(r.total)}</b></div>`).join("")}</div>
       <div class="c"><div class="wrap"><table class="tb"><tr><th>#</th><th>${B?"خریدار":"فروشنده"}</th><th>خرید</th><th>کالا</th><th>مجموع (تومان)</th>${B?"":"<th></th>"}</tr>
@@ -547,7 +549,7 @@ function openSupplier(id){
   <div class="c"><h2 style="padding:0">مشخصات</h2>${row("مسئول",esc(s.person||""))}${row("تلفن",s.phone?`<a href="tel:${esc(nd(s.phone))}">${esc(s.phone)}</a>`:"")}${row("آدرس",esc(s.addr||""))}${row("موقعیت",(s.lat!=null&&s.lng!=null?`<a href="geo:${s.lat},${s.lng}?q=${s.lat},${s.lng}">📍 باز کردن در نقشه</a>`:"")+(s.link?`${s.lat!=null?" · ":""}<a href="${esc(s.link)}" target="_blank" rel="noopener">🔗 لینک نقشه</a>`:""))}${row("اینستاگرام",esc(s.insta||""))}${row("تلگرام",esc(s.tg||""))}${row("وب‌سایت",esc(s.web||""))}${row("توضیحات",esc(s.note||""))}</div>
   <div class="c"><div class="st" style="grid-template-columns:1fr 1fr;margin-top:0"><div><span>تعداد خرید</span><b>${fa(mine.filter(p=>!p.ret).length)}</b></div><div><span>مجموع خرید</span><b>${f0(mine.reduce((a,p)=>a+p.total,0))}</b></div></div></div>
   <button class="b" style="background:#2E9E5B" data-sbuy="${id}">ثبت خرید از این فروشنده</button><button class="b g" data-sret="${id}">↩️ مرجوعی به این فروشنده</button><button class="b g" data-sedit="${id}">✏️ ویرایش مشخصات</button>
-  ${mine.length?`<div class="c"><h2 style="padding:0;font-size:1rem">خریدهای قبلی</h2>${mine.map(p=>`<div class="vr"><span><b>${fa(p.date)}${p.ret?' <span class="bd" style="background:#D9822B">مرجوعی</span>':""}</b><small>${esc(p.items.map(i=>i.name).join("، "))}${p.note?" — "+esc(p.note):""}</small></span><b>${f0(p.total)}</b></div>`).join("")}</div>`:""}${supReturnsHTML(id)}${sp.length?`<h2 style="margin:8px 4px 0;font-size:1rem">محصولات این فروشنده</h2>${sp.join("")}`:""}</div>`;
+  ${mine.length?`<div class="c"><h2 style="padding:0;font-size:1rem">خریدهای قبلی</h2>${mine.map(p=>`<div class="vr"><span><b>${fa(p.date)}${p.ret?' <span class="bd" style="background:#D9822B">مرجوعی</span>':""}</b><small>${esc(p.items.map(i=>i.name).join("، "))}${p.note?" — "+esc(p.note):""}</small>${(()=>{const w=p.fromBuyer?[p.fromBuyer]:(p.ret?guessBuyers(p):[]);return w.length?`<small style="display:block;color:var(--mut)">${p.fromBuyer?"":"احتمالاً "}از مشتری: ${esc(w.join("، "))}</small>`:""})()}${p.ret?`<button class="b g sm" data-sretundo="${p.id}" style="margin-top:6px">↩️ لغو مرجوعی</button>`:""}</span><b>${f0(p.total)}</b></div>`).join("")}</div>`:""}${supReturnsHTML(id)}${sp.length?`<h2 style="margin:8px 4px 0;font-size:1rem">محصولات این فروشنده</h2>${sp.join("")}`:""}</div>`;
   pgOpen();
 }
 function openShop(){
@@ -697,7 +699,7 @@ function saveSr(){
     let it=items.find(i=>i.pid===x.p.id);if(!it){it={pid:x.p.id,name:x.p.name,qty:0,unit:x.p.buy||0};items.push(it)}it.qty-=x.q});
   if(note)lines.push("دلیل: "+note);
   const pid=Date.now();
-  db.purchases.unshift({id:pid,sup,date:today(),items,total:-total,ret:true,note:note||undefined});
+  db.purchases.unshift({id:pid,sup,date:today(),items,total:-total,ret:true,note:note||undefined});if(sr.from)db.purchases[0].fromBuyer=sr.from;
   log("sret","مرجوعی به "+supName(sup),lines,total);db.hist[0].id=pid;db.hist[0].sItems=sel.map(x=>({pid:x.p.id,name:x.p.name,label:vl(x.v),qty:x.q,price:x.p.buy||0}));db.hist[0].sup=sup;if(sr.from)db.hist[0].fromBuyer=sr.from;
   save();closeCart();render();toast("مرجوعی ثبت شد ✓");
 }
@@ -710,6 +712,30 @@ function buyFilter(){const q=sTxt(window.buyQ||"").trim();document.querySelector
 document.addEventListener("input",e=>{if(e.target.id==="buy_q"||e.target.id==="bl_q"){window.buyQ=e.target.value;buyFilter()}});
 function homeLine(n,label){return `<p style="margin:6px 0 0;color:var(--mut);font-size:.85rem"><b style="color:var(--ink)">${label}: ${fa(n)}</b></p>`}
 function prodSrcNames(p){const out=[];db.purchases.forEach(pu=>{if(pu.ret)return;if(!pu.items.some(i=>i.pid===p.id||normName(i.name)===normName(p.name)))return;const n=pu.sup&&db.suppliers.some(s=>s.id===pu.sup)?supName(pu.sup):pu.supName;if(n&&!out.includes(n))out.push(n)});return out}
+function guessBuyers(p){
+  const names=[];
+  db.hist.filter(h=>h.type==="ret"&&h.date===p.date&&h.buyer).forEach(h=>{
+    const hit=h.rItems?h.rItems.some(x=>p.items.some(i=>normName(i.name)===normName(x.name))):(h.lines||[]).some(l=>p.items.some(i=>normName(l).includes(normName(i.name))));
+    if(hit&&!names.includes(h.buyer))names.push(h.buyer);
+  });
+  return names;
+}
+function sretUndo(pid){
+  const p=db.purchases.find(x=>x.id===pid);if(!p||!p.ret)return;
+  const h=db.hist.find(x=>String(x.id)===String(pid)&&x.type==="sret");
+  if(h&&h.sItems){h.sItems.forEach(x=>{const pr=db.products.find(y=>y.id===x.pid);if(!pr)return;const v=pr.variants.find(y=>vl(y)===x.label);if(v){v.qty+=x.qty;pr.bought=(pr.bought||0)+x.qty}})}
+  else if(h&&h.lines){h.lines.forEach(l=>{if(l.startsWith("دلیل"))return;const m=l.match(/^(.*) × (\d+)$/);if(!m)return;const qty=+m[2];const parts=m[1].split(" — ");const name=parts[0].trim(),label=parts[1]?parts[1].trim():"بدون مشخصات";const pr=db.products.find(y=>normName(y.name)===normName(name));if(!pr)return;const v=pr.variants.find(y=>vl(y)===label);if(v){v.qty+=qty;pr.bought=(pr.bought||0)+qty}})}
+  db.purchases=db.purchases.filter(x=>x.id!==pid);
+  db.hist=db.hist.filter(x=>!(String(x.id)===String(pid)&&x.type==="sret"));
+  save();render();toast("مرجوعی لغو شد ✓");
+}
+document.addEventListener("click",e=>{const u=e.target.closest("[data-sretundo]");if(!u)return;const pid=+u.dataset.sretundo;openM(`<h3>لغو مرجوعی؟</h3><p style="line-height:1.9">این مرجوعی حذف میشه و کالاها دوباره به موجودی برمی‌گردن.</p><div class="acts" style="margin-top:12px"><button class="b g" onclick="closeM()">نه</button><button class="b" id="uyes">بله، لغو کن</button></div>`);$("uyes").onclick=()=>{closeM();sretUndo(pid)}});
+function debtSplit(){
+  let sale=0,cost=0;const seen=new Map();
+  db.orders.forEach(o=>{const k=nk(o.buyer);if(!seen.has(k))seen.set(k,o.buyer)});
+  seen.forEach((nm,k)=>{const d=buyerDebt(k);if(d<=0)return;const os=db.orders.filter(o=>nk(o.buyer)===k);const st=os.reduce((a,o)=>a+(o.total||0),0);const pf=os.reduce((a,o)=>a+ordProfit(o),0);const r=st>0?(st-pf)/st:1;sale+=d;cost+=d*r});
+  return {sale,cost,profit:sale-cost};
+}
 function supFilter(){const q=sTxt(supQ||"").trim();document.querySelectorAll("[data-sname]").forEach(el=>{el.hidden=!!q&&!el.dataset.sname.includes(q)})}
 document.addEventListener("input",e=>{if(e.target.id==="sup_q"){supQ=e.target.value;supFilter()}});
 function srcName(x){
@@ -876,9 +902,13 @@ function buyerReturnsHTML(key){
   }).join("")+`</div>`;
 }
 function supReturnsHTML(id){
-  const rs=db.hist.filter(h=>h.type==="sret"&&h.sup===id&&h.sItems);
+  const s=db.suppliers.find(x=>x.id===id);if(!s)return "";
+  const rs=db.hist.filter(h=>h.type==="sret"&&(h.sup===id||(!h.sup&&h.title==="مرجوعی به "+s.name)));
   if(!rs.length)return "";
-  return `<div class="c"><h2 style="padding:0;font-size:1rem">↩️ مرجوعی‌ها</h2>`+rs.map(h=>`<div class="vr"><span><b>${fa(h.date)}</b>${h.sItems.map(x=>`<small style="display:block">${esc(x.name)}${x.label&&x.label!=="بدون مشخصات"?" ("+esc(x.label)+")":""} × ${fa(x.qty)}</small>`).join("")}${h.fromBuyer?`<small style="color:var(--mut);display:block">از مشتری: ${esc(h.fromBuyer)}</small>`:""}</span></div>`).join("")+`</div>`;
+  return `<div class="c"><h2 style="padding:0;font-size:1rem">↩️ مرجوعی‌ها</h2>`+rs.map(h=>{
+    const body=h.sItems?h.sItems.map(x=>`<small style="display:block">${esc(x.name)}${x.label&&x.label!=="بدون مشخصات"?" ("+esc(x.label)+")":""} × ${fa(x.qty)}</small>`).join(""):(h.lines||[]).map(l=>`<small style="display:block">${esc(l)}</small>`).join("");
+    return `<div class="vr"><span><b>${fa(h.date)}${h.time?" · "+fa(h.time):""}</b>${body}${h.fromBuyer?`<small style="color:var(--mut);display:block">از مشتری: ${esc(h.fromBuyer)}</small>`:""}</span><b>${f0(Math.abs(h.total||0))}</b></div>`;
+  }).join("")+`</div>`;
 }
 function openBuyer(name,keep){
   const key=nk(name),os=db.orders.filter(o=>nk(o.buyer)===key);
