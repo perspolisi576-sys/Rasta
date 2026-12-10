@@ -433,7 +433,7 @@ function render(){
     $("sub").textContent="آمار فروشنده‌ها و خریدارها";
     const rows=statRows(),B=stTab==="b";
     const inv=db.products.reduce((a,p)=>{const n=stock(p);return {c:a.c+n*(p.buy||0),s:a.s+n*sellOf(p)}},{c:0,s:0}),ds=debtSplit();
-    h=`<div class="c" style="text-align:center"><span style="color:var(--mut);font-size:.9rem">سود فروش</span><p style="margin:6px 0 0">سود کل (از لحظه‌ی فروش): <b style="font-size:1.1rem">${f0(allProfit())}</b> تومان</p><p style="margin:4px 0 0">سود نقد شده: <b style="color:var(--ok)">${f0(profitSplit().c+profitSplit().n)}</b> تومان</p><p style="margin:4px 0 0">سود معوق (قسط‌هایی که هنوز نیومدن): <b style="color:#D9822B">${f0(allProfit()-(profitSplit().c+profitSplit().n))}</b> تومان</p></div>`+`<div class="c" style="text-align:center"><span style="color:var(--mut);font-size:.9rem">ارزش موجودی انبار (به قیمت خرید)</span><p style="margin:4px 0 0"><b style="font-size:1.1rem">${f0(inv.c)}</b> تومان</p><p style="margin:4px 0 0">به قیمت فروش: <b>${f0(inv.s)}</b> تومان</p><p style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--blush)">کل سرمایه: <b style="font-size:1.2rem">${f0(inv.c+ds.cost)}</b> تومان <small style="color:var(--mut)">(موجودی + بدهی مشتری‌ها، به قیمت خرید)</small></p></div>`+`<div class="seg"><button data-st="s" class="${B?"":"on"}">فروشنده‌ها</button><button data-st="b" class="${B?"on":""}">خریدارها</button></div>`+(B?`<div class="chips" style="margin:0"><button class="ch${stKind==="c"?" on":""}" data-sk="c">نقدی</button><button class="ch${stKind==="i"?" on":""}" data-sk="i">قسطی</button><button class="ch${stKind==="a"?" on":""}" data-sk="a">کلی</button><button class="ch${stKind==="d"?" on":""}" data-sk="d">بدهکار</button></div>`:"");
+    h=`<div class="c" style="text-align:center"><span style="color:var(--mut);font-size:.9rem">سود فروش</span><p style="margin:6px 0 0">سود کل (از لحظه‌ی فروش): <b style="font-size:1.1rem">${f0(allProfit())}</b> تومان</p><p style="margin:4px 0 0">سود محقق شده: <b style="color:var(--ok)">${f0(profitSplit().c+profitSplit().n)}</b> تومان</p><p style="margin:4px 0 0">سود معوق (قسط‌هایی که هنوز نیومدن): <b style="color:#D9822B">${f0(allProfit()-(profitSplit().c+profitSplit().n))}</b> تومان</p></div>`+`<div class="c" style="text-align:center"><span style="color:var(--mut);font-size:.9rem">ارزش موجودی انبار (به قیمت خرید)</span><p style="margin:4px 0 0"><b style="font-size:1.1rem">${f0(inv.c)}</b> تومان</p><p style="margin:4px 0 0">به قیمت فروش: <b>${f0(inv.s)}</b> تومان</p><p style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--blush)">کل سرمایه: <b style="font-size:1.2rem">${f0(inv.c+ds.cost)}</b> تومان <small style="color:var(--mut)">(موجودی + بدهی مشتری‌ها، به قیمت خرید)</small></p></div>`+`<div class="seg"><button data-st="s" class="${B?"":"on"}">فروشنده‌ها</button><button data-st="b" class="${B?"on":""}">خریدارها</button></div>`+(B?`<div class="chips" style="margin:0"><button class="ch${stKind==="c"?" on":""}" data-sk="c">نقدی</button><button class="ch${stKind==="i"?" on":""}" data-sk="i">قسطی</button><button class="ch${stKind==="a"?" on":""}" data-sk="a">کلی</button><button class="ch${stKind==="d"?" on":""}" data-sk="d">بدهکار</button></div>`:"");
     if(!rows.length)h+=`<div class="empty">${B?(stKind==="d"?"هیچ مشتری بدهکار نیست.":stKind==="a"?"هنوز خریداری ثبت نشده.":stKind==="i"?"هنوز خریدار قسطی نداری.":"هنوز خریدار نقدی نداری."):"هنوز از فروشنده‌ای خرید نکردی."}</div>`;
     else{
       const hi=rows[0],lo=rows[rows.length-1],n=rows.length,max=Math.max(...rows.map(r=>r.total),1),dbt=B&&stKind==="d";
@@ -624,7 +624,7 @@ function commitSale(sel,date,buyer,months,phone,ex){ex=ex||{};
   sel.forEach(o=>{
     let q=0;const rows=[];
     o.rows.forEach(r=>{r.v.qty-=r.qty;q+=r.qty;rows.push({color:r.v.color,size:r.v.size,qty:r.qty})});
-    const base=sellOf(o.p),dp=o.d||0,pr=dp>0?Math.round(base*(1-dp/100)):base;o.p.sold=(o.p.sold||0)+q;total+=pr*q;
+    const base=o.ov!=null?o.ov:sellOf(o.p),dp=o.d||0,pr=dp>0?Math.round(base*(1-dp/100)):base;o.p.sold=(o.p.sold||0)+q;total+=pr*q;
     items.push({pid:o.p.id,name:o.p.name,rows,qty:q,price:pr,cost:o.p.buy||0,...(dp>0?{list:base,d:dp}:{})});
     lines.push(`${o.p.name} — ${rows.map(r=>vl(r)+" "+fa(r.qty)).join("، ")}${dp>0?` (تخفیف ${fa(dp)}٪)`:""}`);
   });
@@ -738,6 +738,7 @@ function debtSplit(){
 }
 document.addEventListener("click",e=>{const pc=e.target.closest("[data-pprice]");if(!pc)return;const p=db.products.find(x=>x.id===pv);if(!p)return;openM(`<h3>قیمت فروش ${esc(p.name)}</h3><p style="color:var(--mut);margin:4px 0 8px">قیمت خرید: <b>${f0(p.buy||0)}</b> تومان</p>`+`<input id="pnew" class="n mny" inputmode="numeric" placeholder="قیمت فروش جدید" value="${p.sell!=null?fmtN(p.sell):""}" style="width:100%">`+`<p style="margin:10px 0 0">درصد سود: <b id="pnp">${p.buy>0&&p.sell!=null?fa(Math.round((p.sell/p.buy-1)*1000)/10)+"٪":"—"}</b></p>`+`<div class="acts" style="margin-top:12px"><button class="b g" onclick="closeM()">انصراف</button><button class="b" id="psave">ثبت قیمت</button></div>`);const pi=$("pnew");if(pi)pi.focus();$("psave").onclick=()=>{const v=num(pi.value);if(!(v>0)){toast("قیمت فروش رو وارد کن");return}p.sell=v;p.noProfit=false;save();closeM();showProd();toast("قیمت فروش ذخیره شد ✓")}});
 document.addEventListener("input",e=>{if(e.target.id!=="pnew")return;const p=db.products.find(x=>x.id===pv),v=num(e.target.value);const out=$("pnp");if(!out||!p)return;out.textContent=p.buy>0&&v>0?fa(Math.round((v/p.buy-1)*1000)/10)+"٪":"—"});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ovp]");if(!b||!rs)return;const it=rs.items[+b.dataset.ovp],p=db.products.find(x=>x.id===it.pid);if(!p)return;const cur=it.ov!=null?it.ov:sellOf(p);openM(`<h3>قیمت این فروش — ${esc(p.name)}</h3><p style="color:var(--mut);margin:4px 0 8px">قیمت پیش‌فرض: <b>${f0(sellOf(p))}</b> تومان</p><input id="ovn" class="n mny" inputmode="numeric" value="${fmtN(cur)}" style="width:100%"><div class="acts" style="margin-top:12px"><button class="b g" id="ovreset">برگرد به پیش‌فرض</button><button class="b" id="ovsave">ثبت</button></div>`);$("ovsave").onclick=()=>{const v=num($("ovn").value);if(!(v>0)){toast("قیمت رو وارد کن");return}it.ov=v;closeM();showRs();toast("قیمت این فروش ثبت شد")};$("ovreset").onclick=()=>{delete it.ov;closeM();showRs()}});
 function supFilter(){const q=sTxt(supQ||"").trim();document.querySelectorAll("[data-sname]").forEach(el=>{el.hidden=!!q&&!el.dataset.sname.includes(q)})}
 document.addEventListener("input",e=>{if(e.target.id==="sup_q"){supQ=e.target.value;supFilter()}});
 function srcName(x){
@@ -957,7 +958,7 @@ function showRs(){
   <div class="sf"><button class="sico" data-focus="rsq" aria-label="جستجو">🔍</button><div class="vw"><input id="rsq" placeholder="جستجوی کالا..." aria-label="جستجوی کالا" autocomplete="off" value="${esc(rs.q)}"><button type="button" class="mic" data-mic="1" aria-label="وایس">🎙️</button></div></div>`
   +rs.items.map((it,i)=>{const p=db.products.find(x=>x.id===it.pid);if(!p)return"";
     return `<section class="c" data-s="${esc(sTxt([p.name,p.cat,p.code,...p.variants.map(vl)].join(" ")))}"><div class="prw" style="margin:0 0 14px;gap:14px;align-items:center">${p.img?`<img class="pi sm" src="${p.img}" alt="${esc(p.name)}">`:""}<div style="flex:1;min-width:0"><h2 style="padding-right:0">${esc(p.name)}</h2>
-    <p style="padding:0;margin:4px 0 0;color:var(--mut)">قیمت هر عدد: <b style="color:var(--ink)">${f0(sellOf(p))}</b> تومان</p></div></div>
+    <p style="padding:0;margin:4px 0 0;color:var(--mut)">قیمت هر عدد: <b style="color:var(--ink)">${f0(it.ov!=null?it.ov:sellOf(p))}</b> تومان${it.ov!=null?` <small>(پیش‌فرض: ${f0(sellOf(p))})</small>`:""}</p><button type="button" class="b g sm" data-ovp="${i}" style="margin-top:6px">✏️ قیمت این فروش</button></div></div>
     ${p.variants.map((v,k)=>v.qty>0?`<div class="vr"><span>${esc(vl(v))}<small>موجودی ${fa(v.qty)}</small></span>${stp(i,k,it.q[k])}</div>`:"").join("")}${it.q.some(n=>n>0)?`<div style="margin-top:6px"><label for="rd${i}" style="margin-top:10px">درصد تخفیف این کالا</label><input id="rd${i}" data-rd="${i}" class="n pct" inputmode="decimal" autocomplete="off" placeholder="مثلاً 10" value="${esc(it.d||"")}"><small class="hint" id="rdh${i}"></small></div>`:""}</section>`}).join("")
   +`<div class="empty" id="rsnone" hidden>چنین کالایی وجود ندارد.</div>
   <div><button type="button" class="b g" data-a="addmore" style="width:100%">+ افزودن کالای دیگر</button><small class="hint" style="color:var(--mut)">کالاهای انتخاب‌شده: ${fa(rs.items.filter(it=>it.q.some(n=>n>0)).length)}</small></div>
@@ -968,7 +969,7 @@ function showRs(){
 }
 function rsFilter(){const q=sTxt(rs.q||"").trim();let n=0;document.querySelectorAll("#pg [data-s]").forEach(el=>{const h=!!q&&!el.dataset.s.includes(q);el.hidden=h;if(!h)n++});const z=$("rsnone");if(z)z.hidden=n>0}
 const rsDisc=it=>{const d=Number(nd(String(it.d||"")).replace(/[^\d.]/g,""));return isFinite(d)&&d>0?Math.min(d,100):0};
-const rsUnit=(p,it)=>{const d=rsDisc(it);return d>0?Math.round(sellOf(p)*(1-d/100)):sellOf(p)};
+const rsUnit=(p,it)=>{const d=rsDisc(it),base=it.ov!=null?it.ov:sellOf(p);return d>0?Math.round(base*(1-d/100)):base};
 function rdHint(i){const el=$("rdh"+i);if(!el)return;const it=rs.items[i],p=db.products.find(x=>x.id===it.pid),d=rsDisc(it);el.textContent=d>0&&p?`قیمت هر عدد بعد از تخفیف: ${money(rsUnit(p,it))}`:""}
 function rsTotal(){let q=0,t=0;rs.items.forEach(it=>{const n=it.q.reduce((a,b)=>a+b,0),p=db.products.find(x=>x.id===it.pid);q+=n;t+=n*(p?rsUnit(p,it):0)});return{q,t}}
 function rsCalc(){
@@ -992,7 +993,7 @@ function saveRs(){
   rs.items.forEach(it=>{
     const p=db.products.find(x=>x.id===it.pid);if(!p)return;
     const rows=[];p.variants.forEach((v,k)=>{if(it.q[k]>0)rows.push({v,qty:it.q[k]})});
-    if(rows.length)sel.push({p,rows,d:rsDisc(it)});
+    if(rows.length)sel.push({p,rows,d:rsDisc(it),ov:it.ov});
   });
   if(!sel.length)return e("هنوز مدلی انتخاب نکردی. با + تعداد رو بزن.",document.querySelector("#pg section"));
   if(rs.pt==="i"&&!rs.months)return e("تعداد ماه قسط رو انتخاب کن.",$("ptc"));
